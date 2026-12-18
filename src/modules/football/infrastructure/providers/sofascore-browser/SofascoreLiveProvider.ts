@@ -50,7 +50,7 @@ export class SofascoreLiveProvider
     return matches;
   }
 
-  private mapEvent(
+  public mapEvent(
     event:
       SofascoreApiLiveEvent
   ): LiveMatch | null {

@@ -17,6 +17,10 @@ import {
 } from "./modules/notifications/teamMemoryLiveModule";
 
 import {
+  createWatchlistReminderScheduler,
+} from "./modules/notifications/watchlistReminderModule";
+
+import {
   createUpcomingReminderScheduler,
 } from "./modules/notifications/upcomingReminderModule";
 
@@ -91,6 +95,9 @@ const alertContextWarmupScheduler =
     getLiveOpportunities
   );
 
+  const watchlistReminderScheduler =
+  createWatchlistReminderScheduler();
+
   const upcomingOpportunityScheduler =
   createUpcomingOpportunityScheduler();
 
@@ -150,6 +157,8 @@ const teamMemoryLivePreviewScheduler =
 
 		  upcomingReminderScheduler.start();
 
+		  watchlistReminderScheduler.start();
+
 		  teamMemoryLivePreviewScheduler.start();	
 
 
@@ -204,6 +213,8 @@ const teamMemoryLivePreviewScheduler =
 			upcomingOpportunityScheduler.stop();
 
 			upcomingReminderScheduler.stop();
+
+			watchlistReminderScheduler.stop();
 
 			teamMemoryLivePreviewScheduler.stop();
 

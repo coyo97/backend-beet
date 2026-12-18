@@ -348,6 +348,34 @@ interface BrowserFetchResult {
   body: string;
 }
 
+
+export interface SofascoreStatisticItem {
+  key?: string;
+  name?: string;
+
+  home?: string | number | null;
+  away?: string | number | null;
+
+  homeValue?: number | null;
+  awayValue?: number | null;
+}
+
+export interface SofascoreStatisticsResponse {
+  statistics?: Array<{
+    period?: string;
+
+    groups?: Array<{
+      groupName?: string;
+      statisticsItems?: SofascoreStatisticItem[];
+    }>;
+  }>;
+}
+
+export interface SofascoreScheduledEventsResponse {
+  events?: SofascoreApiLiveEvent[];
+}
+
+
 export class SofascoreSessionClient {
   private context:
     BrowserContext | null =
@@ -822,6 +850,60 @@ if (
       : [];
   }
 
+
+/*
+ * ========================================
+ * ESTADÍSTICAS POR PARTIDO
+ * ========================================
+ *
+ * Reutiliza la sesión persistente,
+ * la cola, la caché y el circuit breaker.
+ *
+ * No abre otro navegador.
+ */
+public async getStatistics(
+  eventId: number
+): Promise<SofascoreStatisticsResponse> {
+
+  if (
+    !Number.isSafeInteger(eventId) ||
+    eventId <= 0
+  ) {
+    throw new Error(
+      "Invalid Sofascore event ID"
+    );
+  }
+  /*
+ * No consultar Sofascore cuando
+ * esté deshabilitado desde Admin.
+ */
+if (!(await this.isEnabled())) {
+  throw new Error(
+    "Sofascore provider is disabled"
+  );
+}
+
+  return this.fetchJson<
+    SofascoreStatisticsResponse
+  >(
+    `/api/v1/event/${eventId}/statistics`,
+
+    // Caché de 20 segundos.
+    20_000,
+
+    /*
+     * Sin stale adicional:
+     * el detector compara cambios
+     * estadísticos recientes.
+     */
+    0,
+
+    // Respeta la cola de enriquecimiento.
+    "enrichment"
+  );
+}
+
+
   public invalidateCache():
   void {
 
@@ -861,6 +943,43 @@ if (
    * FETCH CENTRAL
    * ========================================
    */
+
+
+public async getScheduledEvents(
+  date: string
+): Promise<SofascoreApiLiveEvent[]> {
+  const parsed = new Date(
+    `${date}T00:00:00.000Z`
+  );
+
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error(
+      "Invalid Sofascore calendar date"
+    );
+  }
+
+  const response =
+    await this.fetchJson<SofascoreScheduledEventsResponse>(
+      `/api/v1/sport/football/scheduled-events/${date}`,
+      15 * 60_000,
+      0,
+      "enrichment"
+    );
+
+  if (!Array.isArray(response.events)) {
+    throw new Error(
+      "Unexpected Sofascore scheduled events response"
+    );
+  }
+
+  return response.events;
+}
+
+
 private async fetchJson<T>(
   apiPath:
     string,

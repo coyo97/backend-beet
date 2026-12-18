@@ -1,3 +1,7 @@
+import type {
+  FollowReminderPreferences,
+} from "./FollowReminderPreferences";
+
 export type WatchlistItemType =
   | "match"
   | "team"
@@ -77,6 +81,12 @@ export interface WatchlistItem {
   rule?:
     WatchlistRadarRule |
     null;
+
+  /*
+ * null = no ha solicitado recordatorios
+ * personalizados para este seguimiento.
+ */
+reminders: FollowReminderPreferences | null;
 
   createdAt:
     string;

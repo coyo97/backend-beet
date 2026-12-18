@@ -240,6 +240,8 @@ export class MongooseWatchlistRepository
 
       rule: item.rule ?? null,
 
+	  reminders: item.reminders ?? null,
+
       createdAt:
         item.createdAt.toISOString(),
 

@@ -10,6 +10,10 @@ import type {
   WatchlistTarget,
 } from "../../../domain/entities/WatchlistItem";
 
+import type {
+  FollowReminderPreferences,
+} from "../../../domain/entities/FollowReminderPreferences";
+
 export interface WatchlistItemPersistence {
 
 	  ownerId?:
@@ -33,6 +37,8 @@ export interface WatchlistItemPersistence {
   rule:
     WatchlistRadarRule |
     null;
+
+  reminders: FollowReminderPreferences | null;
 
   createdAt:
     Date;
@@ -261,6 +267,39 @@ const watchlistRadarRuleSchema =
     }
   );
 
+
+/*
+ * Preferencias de recordatorios
+ * asociadas a cada seguimiento.
+ */
+const watchlistRemindersSchema =
+  new Schema<FollowReminderPreferences>(
+    {
+      minutesBefore: {
+        type: [Number],
+        default: [],
+      },
+
+      onLineupsConfirmed: {
+        type: Boolean,
+        default: false,
+      },
+
+      mode: {
+        type: String,
+        enum: [
+          "per-match",
+          "daily-summary",
+        ],
+        required: true,
+      },
+    },
+    {
+      _id: false,
+    }
+  );
+
+
 /*
  * -------------------------------------------------
  * Watchlist item
@@ -354,6 +393,10 @@ const watchlistItemSchema =
         default:
           null,
       },
+	  reminders: {
+  type: watchlistRemindersSchema,
+  default: null,
+},
     },
 
     {

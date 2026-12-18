@@ -7,6 +7,14 @@ import {
 } from "./infrastructure/providers/flashscore/FlashscoreClient";
 
 import {
+  SofascoreMatchStatisticsProvider,
+} from "./infrastructure/providers/sofascore-browser/SofascoreMatchStatisticsProvider";
+
+import {
+  RoutedMatchStatisticsProvider,
+} from "./infrastructure/providers/RoutedMatchStatisticsProvider";
+
+import {
   FlashscoreProvider,
 } from "./infrastructure/providers/flashscore/FlashscoreProvider";
 
@@ -648,6 +656,40 @@ export const flashscoreStatisticsProvider =
     flashscoreClient
   );
 
+
+/*
+ * ========================================
+ * SOFASCORE STATISTICS
+ * ========================================
+ *
+ * Reutilizamos la misma instancia
+ * de SofascoreSessionClient empleada
+ * por el backend.
+ *
+ * No creamos otro navegador.
+ */
+export const sofascoreStatisticsProvider =
+  new SofascoreMatchStatisticsProvider(
+    sofascoreSessionClient
+  );
+
+/*
+ * ========================================
+ * ROUTED STATISTICS
+ * ========================================
+ *
+ * Cada fuente utiliza su propio ID.
+ *
+ * La selección es por proveedor,
+ * no por similitud de nombres.
+ */
+export const routedStatisticsProvider =
+  new RoutedMatchStatisticsProvider([
+    flashscoreStatisticsProvider,
+    sofascoreStatisticsProvider,
+  ]);
+
+
 /*
  * =========================================================
  * BASE LIVE PROVIDERS
@@ -1024,9 +1066,8 @@ export const getRecentMatches =
 
 export const getMatchStatistics =
   new GetMatchStatistics(
-    flashscoreStatisticsProvider
+    routedStatisticsProvider
   );
-
 /*
  * =========================================================
  * HTTP

@@ -176,78 +176,102 @@ export class FootballController {
       }
     };
 
-  public getStatistics =
-    async (
-      req:
-        Request,
 
-      res:
-        Response
-    ): Promise<
-      Response
-    > => {
+public getStatistics =
+  async (
+    req: Request,
+    res: Response
+  ): Promise<Response> => {
+    try {
+      const rawId = req.params.id;
 
-      try {
-        const rawId =
-          req.params.id;
+      const id =
+        typeof rawId === "string"
+          ? rawId.trim()
+          : Array.isArray(rawId)
+            ? String(rawId[0] ?? "").trim()
+            : "";
 
-        const id =
-          Array.isArray(
-            rawId
-          )
-            ? rawId[0]
-            : rawId;
+      if (!id || id.length > 128) {
+        return res.status(400).json({
+          message: "Valid match id is required",
+        });
+      }
+
+      /*
+       * Compatibilidad:
+       *
+       * Sin ?provider se utiliza Flashscore,
+       * igual que antes.
+       *
+       * ?provider=sofascore utiliza Sofascore.
+       */
+      const rawProvider =
+        req.query.provider;
+
+      if (
+        rawProvider !== undefined &&
+        rawProvider !== "flashscore" &&
+        rawProvider !== "sofascore"
+      ) {
+        return res.status(400).json({
+          message:
+            "provider must be flashscore or sofascore",
+        });
+      }
+
+      const provider:
+        "flashscore" | "sofascore" =
+          rawProvider === "sofascore"
+            ? "sofascore"
+            : "flashscore";
+
+      /*
+       * Los identificadores de Sofascore
+       * deben ser enteros positivos seguros.
+       *
+       * Nunca convertir un ID Flashscore
+       * a un ID Sofascore.
+       */
+      if (provider === "sofascore") {
+        const numericId = Number(id);
 
         if (
-          !id
+          !/^[1-9]\d*$/.test(id) ||
+          !Number.isSafeInteger(numericId) ||
+          numericId <= 0
         ) {
-          return res
-            .status(400)
-            .json({
-              message:
-                "match id is required",
-            });
-        }
-
-        const statistics =
-          await this
-            .getMatchStatistics
-            .execute({
-              provider:
-                "flashscore",
-
-              externalId:
-                id,
-            });
-
-        return res
-          .status(200)
-          .json({
-            matchId:
-              id,
-
-            provider:
-              "flashscore",
-
-            statistics,
-          });
-      } catch (
-        error
-      ) {
-
-        console.error(
-          "[FootballController.getStatistics]",
-          error
-        );
-
-        return res
-          .status(502)
-          .json({
+          return res.status(400).json({
             message:
-              "Could not retrieve match statistics",
+              "Invalid Sofascore match id",
           });
+        }
       }
-    };
+
+      const statistics =
+        await this.getMatchStatistics.execute({
+          provider,
+          externalId: id,
+        });
+
+      return res.status(200).json({
+        matchId: id,
+        provider,
+        statistics,
+      });
+    } catch (error) {
+      console.error(
+        "[FootballController.getStatistics]",
+        error
+      );
+
+      return res.status(502).json({
+        message:
+          "Could not retrieve match statistics",
+      });
+    }
+  };
+
 
 	  public getLateGoalProfile =
     async (
